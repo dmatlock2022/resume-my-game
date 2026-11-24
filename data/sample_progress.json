@@ -22,6 +22,18 @@
       "text": "Healing abilities can be upgraded at camp.",
       "progress_order": 3,
       "spoiler_sensitive": false
+    },
+    {
+      "category": "story",
+      "text": "The commander reveals the location of the hidden fortress.",
+      "progress_order": 5,
+      "spoiler_sensitive": true
+    },
+    {
+      "category": "story",
+      "text": "The identity of the mysterious ally is revealed.",
+      "progress_order": null,
+      "spoiler_sensitive": true
     }
   ]
 }

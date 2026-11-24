@@ -21,7 +21,7 @@ def test_valid_sample_data_loads():
     assert game_entry.progress_label == "Chapter 4"
     assert game_entry.progress_order == 4
 
-    assert len(result["progress_items"]) == 3
+    assert len(result["progress_items"]) == 5
     assert len(result["source_records"]) == 2
 
 
