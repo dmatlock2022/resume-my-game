@@ -1,0 +1,15 @@
+{
+  "game_title": "Example Game",
+  "progress_boundary": {
+    "label": "Chapter 4",
+    "order": 4
+  },
+  "context_items": [
+    {
+      "category": "equipment",
+      "text": "Steel Sword",
+      "progress_order": 4,
+      "spoiler_sensitive": false
+    }
+  ]
+}

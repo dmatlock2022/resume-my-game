@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 from uuid import uuid4
 
 from src.models import GameEntry, PlayerNote, ProgressItem, SourceRecord
@@ -78,7 +78,7 @@ def load_progress_file(
     game_entry_id: str = "game-001",
     player_session_context: str = "prototype-player",
 ) -> Tuple[GameEntry, SourceRecord, List[ProgressItem]]:
-    """Load and validate authorized structured progress data."""
+    """Load and validate one authorized structured progress source."""
 
     path = Path(file_path)
 
@@ -117,19 +117,42 @@ def load_progress_file(
     progress_items = []
 
     for item in data["context_items"]:
-        progress_item = ProgressItem(
-            item_id=f"item-{uuid4().hex[:8]}",
-            game_entry_id=game_entry_id,
-            category=item["category"],
-            value=item["text"],
-            source_id=source_record.source_id,
-            progress_position=item["progress_order"],
-            spoiler_sensitive=item["spoiler_sensitive"],
+        progress_items.append(
+            ProgressItem(
+                item_id=f"item-{uuid4().hex[:8]}",
+                game_entry_id=game_entry_id,
+                category=item["category"],
+                value=item["text"],
+                source_id=source_record.source_id,
+                progress_position=item["progress_order"],
+                spoiler_sensitive=item["spoiler_sensitive"],
+            )
         )
 
-        progress_items.append(progress_item)
-
     return game_entry, source_record, progress_items
+
+
+def load_additional_progress_file(
+    file_path: str,
+    game_entry: GameEntry,
+) -> Tuple[SourceRecord, List[ProgressItem]]:
+    """Load another authorized source for the same Game Entry."""
+
+    additional_game, source_record, items = load_progress_file(
+        file_path,
+        game_entry_id=game_entry.game_entry_id,
+        player_session_context=game_entry.player_session_context,
+    )
+
+    if additional_game.game_title != game_entry.game_title:
+        raise ValueError("Additional progress source belongs to another game")
+
+    if additional_game.progress_order != game_entry.progress_order:
+        raise ValueError(
+            "Additional progress source must use the same confirmed progress boundary"
+        )
+
+    return source_record, items
 
 
 def load_player_note(
@@ -172,8 +195,9 @@ def load_player_note(
 def ingest_game_data(
     progress_file: str,
     note_file: str,
+    additional_progress_files: Optional[List[str]] = None,
 ) -> dict:
-    """Run the first prototype ingestion flow."""
+    """Run the prototype ingestion flow."""
 
     game_entry, progress_source, progress_items = load_progress_file(
         progress_file
@@ -184,12 +208,24 @@ def ingest_game_data(
         game_entry,
     )
 
+    source_records = [
+        progress_source,
+        note_source,
+    ]
+
+    if additional_progress_files:
+        for file_path in additional_progress_files:
+            source, items = load_additional_progress_file(
+                file_path,
+                game_entry,
+            )
+
+            source_records.append(source)
+            progress_items.extend(items)
+
     return {
         "game_entry": game_entry,
-        "source_records": [
-            progress_source,
-            note_source,
-        ],
+        "source_records": source_records,
         "progress_items": progress_items,
         "player_note": player_note,
     }
